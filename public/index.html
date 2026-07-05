@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Chat</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f0f0f;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+    }
+
+    h1 {
+      margin: 20px;
+    }
+
+    #chat {
+      width: 80%;
+      max-width: 700px;
+      height: 70vh;
+      overflow-y: auto;
+      border: 1px solid #333;
+      padding: 10px;
+      background: #1a1a1a;
+      border-radius: 10px;
+    }
+
+    .msg {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .user {
+      background: #2b2b2b;
+      text-align: right;
+    }
+
+    .ai {
+      background: #3a3a3a;
+    }
+
+    #box {
+      width: 80%;
+      max-width: 700px;
+      display: flex;
+      margin-top: 10px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+    }
+
+    button {
+      padding: 10px;
+      margin-left: 10px;
+      background: #4caf50;
+      border: none;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .typing {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  background: white;
+  border-radius: 50%;
+  animation: bounce 1.2s infinite ease-in-out;
+}
+
+.dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes bounce {
+  0%, 80%, 100% {
+    transform: scale(0);
+    opacity: 0.3;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+  </style>
+</head>
+
+<body>
+
+  <h1>AI Chat</h1>
+
+  <div id="chat"></div>
+
+  <div id="box">
+    <input id="input" placeholder="Scrivi un messaggio..." />
+   <button id="sendBtn">Invia</button>
+  </div>
+
+  <script>
+async function send() {
+  const input = document.getElementById("input");
+  const text = input.value.trim();
+  if (!text) return;
+
+ function createTyping() {
+  const div = document.createElement("div");
+  div.classList.add("msg", "ai");
+
+  div.innerHTML = `
+    <b>AI:</b>
+    <span class="typing">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </span>
+  `;
+
+  document.getElementById("chat").appendChild(div);
+
+  const chat = document.getElementById("chat");
+  chat.scrollTop = chat.scrollHeight;
+
+  return div;
+}
+  input.value = "";
+
+  // loading
+  const typingDiv = createTyping();
+
+  try {
+    const res = await fetch("http://localhost:3000/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    });
+
+    const data = await res.json();
+
+    typingDiv.remove();
+    addMessage("AI", data.reply, "ai");
+
+  } catch (err) {
+    typingDiv.remove();
+    addMessage("AI", "Errore di connessione", "ai");
+  }
+}
+
+// messaggi
+function addMessage(sender, text, type) {
+  const div = document.createElement("div");
+  div.classList.add("msg", type);
+  div.innerHTML = `<b>${sender}:</b> ${text}`;
+
+  document.getElementById("chat").appendChild(div);
+  document.getElementById("chat").scrollTop = document.getElementById("chat").scrollHeight;
+
+  return div;
+}
+
+// eventi (FUORI da send!)
+document.getElementById("sendBtn").addEventListener("click", send);
+
+document.getElementById("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    send();
+  }
+});
+</script>
+
+</body>
+</html>
